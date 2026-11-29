@@ -223,11 +223,10 @@ fun PanelSupervisor(
                 Text("VITAIROS", color = TextoClaro, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
                 Text("INDUSTRIAL", color = TextoClaro, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 1.sp)
             }
+            ClimaCompacto()
             CampanaNotificaciones(porRevisar.size, consultarReportes)
         }
 
-        Spacer(Modifier.height(16.dp))
-        TarjetaClimaPanel()
         Spacer(Modifier.height(14.dp))
 
         TarjetaPanel(modifier = Modifier.fillMaxWidth()) {
@@ -578,11 +577,10 @@ fun PanelOperador(
                 Text("VITAIROS", color = TextoClaro, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
                 Text("INDUSTRIAL", color = TextoClaro, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 1.sp)
             }
+            ClimaCompacto()
             CampanaNotificaciones(cntError, verReportes)
         }
 
-        Spacer(Modifier.height(16.dp))
-        TarjetaClimaPanel()
         Spacer(Modifier.height(14.dp))
 
         TarjetaPanel(modifier = Modifier.fillMaxWidth()) {
@@ -948,7 +946,7 @@ private fun Flecha() {
 }
 
 @Composable
-private fun TarjetaClimaPanel() {
+private fun ClimaCompacto() {
     val clima = ClimaSesion.clima
     val (icono, descripcion) = descripcionClima(clima.codigo)
 
@@ -960,30 +958,25 @@ private fun TarjetaClimaPanel() {
         }
     }
 
-    TarjetaPanel(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(icono, fontSize = 44.sp)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("${clima.temperatura.roundToInt()}°C", color = TextoClaro, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
-                Text(descripcion, color = TextoGris, fontSize = 14.sp)
-            }
-            Spacer(Modifier.width(14.dp))
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(48.dp)
-                    .background(BordeTarjeta)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Tarjeta)
+            .border(1.dp, BordeTarjeta, RoundedCornerShape(12.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(icono, fontSize = 22.sp)
+        Spacer(Modifier.width(6.dp))
+        Column {
+            Text("${clima.temperatura.roundToInt()}°C", color = TextoClaro, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 16.sp)
+            Text(descripcion, color = TextoGris, fontSize = 10.sp, lineHeight = 11.sp, maxLines = 1)
+            Text(
+                SimpleDateFormat("HH:mm", Locale.getDefault()).format(ahora),
+                color = TextoGris,
+                fontSize = 10.sp,
+                lineHeight = 11.sp
             )
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Hoy", color = TextoClaro, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale.getDefault()).format(ahora),
-                    color = TextoGris,
-                    fontSize = 14.sp
-                )
-            }
         }
     }
 }
