@@ -40,28 +40,10 @@ fun estiloConSombra(): TextStyle = LocalTextStyle.current.copy(
 )
 
 @Composable
-fun colorParpadeoFondo(): Color {
-    val transicion = rememberInfiniteTransition(label = "parpadeoFondo")
-    val color by transicion.animateColor(
-        initialValue = RojoAlerta,
-        targetValue = RojoAlertaOscuro,
-        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
-        label = "fondo"
-    )
-    return color
-}
+fun colorParpadeoFondo(): Color = RojoAlertaOscuro
 
 @Composable
-fun colorParpadeoBorde(): Color {
-    val transicion = rememberInfiniteTransition(label = "parpadeoBorde")
-    val color by transicion.animateColor(
-        initialValue = AmarilloAlerta,
-        targetValue = Color.White,
-        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
-        label = "borde"
-    )
-    return color
-}
+fun colorParpadeoBorde(): Color = Color(0xFFD9B46C)
 
 @Composable
 fun AvisoCorreccion(

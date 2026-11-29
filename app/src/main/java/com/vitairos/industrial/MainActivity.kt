@@ -490,213 +490,6 @@ fun AlertaCorreccion(
 }
 
 @Composable
-fun PanelOperador(
-    nuevoReporte: () -> Unit,
-    verReportes: () -> Unit,
-    verHistorial: () -> Unit,
-    verSincronizacion: () -> Unit,
-    alSalir: () -> Unit
-) {
-    val app = LocalContext.current.applicationContext as Application
-    val viewModel = remember { ReportesViewModel(app) }
-    val reportes by viewModel.reportes.collectAsState()
-
-    val cntEnCola = reportes.count { it.estado == "EN_COLA" || it.estado == "PENDIENTE" }
-    val cntError = reportes.count { it.estado == "ERROR" || it.estado == "REQUIERE_CORRECCIÓN" }
-    val cntBorrador = reportes.count { it.estado == "BORRADOR" }
-    val cntSync = reportes.count { it.estado == "SINCRONIZADO" || it.estado == "APROBADO" }
-    val atencion = reportes.filter { it.estado == "ERROR" || it.estado == "REQUIERE_CORRECCIÓN" }
-    val recientes = reportes.take(3)
-
-    DialogoClima("operador")
-
-    ColumnaPantalla {
-
-        LogoVitairos()
-        Spacer(Modifier.height(8.dp))
-        Titulo("PANEL DEL OPERADOR")
-        Spacer(Modifier.height(4.dp))
-        TextoSecundario("Gestión de reportes en terreno")
-        Spacer(Modifier.height(20.dp))
-
-        if (atencion.isNotEmpty()) {
-            AlertaCorreccion(atencion, verReportes)
-            Spacer(Modifier.height(14.dp))
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            TileEstado("En cola", cntEnCola, Oro, Modifier.weight(1f)) { verSincronizacion() }
-            TileEstado("Error / Correcc.", cntError, Cobre, Modifier.weight(1f), alerta = true) { verReportes() }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            TileEstado("Borrador", cntBorrador, Acero, Modifier.weight(1f)) { verReportes() }
-            TileEstado("Sincronizado", cntSync, Color(0xFF69F0AE), Modifier.weight(1f)) { verHistorial() }
-        }
-
-        Spacer(Modifier.height(20.dp))
-
-        Button(
-            onClick = nuevoReporte,
-            modifier = Modifier.fillMaxWidth().height(58.dp).efectoPresion(),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Cobre)
-        ) {
-            Text("＋  NUEVO REPORTE", color = VerdeNoche, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-
-        Spacer(Modifier.height(12.dp))
-        BotonVerde("REPORTES GUARDADOS") { verReportes() }
-        Spacer(Modifier.height(10.dp))
-        BotonVerde("SINCRONIZACIÓN") { verSincronizacion() }
-        Spacer(Modifier.height(10.dp))
-        BotonVerde("HISTORIAL") { verHistorial() }
-
-        if (recientes.isNotEmpty()) {
-            Spacer(Modifier.height(22.dp))
-            Text(
-                "ACTIVIDAD RECIENTE",
-                color = Acero,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
-            Spacer(Modifier.height(10.dp))
-            recientes.forEach { reporte ->
-                val corregir = necesitaCorreccion(reporte.estado)
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (corregir) Modifier.border(3.dp, colorParpadeoBorde(), RoundedCornerShape(10.dp))
-                            else Modifier
-                        ),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (corregir) colorParpadeoFondo() else VerdeProfundo
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                reporte.identificadorDocumento,
-                                color = if (corregir) Color.Black else Hueso,
-                                fontWeight = if (corregir) FontWeight.ExtraBold else FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                            Text(
-                                reporte.tipoReporte,
-                                color = if (corregir) Color.Black else Acero,
-                                fontWeight = if (corregir) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 12.sp
-                            )
-                        }
-                        Text(
-                            if (corregir) "⚠ ${nombreEstadoVisible(reporte.estado)}" else "● ${reporte.estado}",
-                            color = if (corregir) Color.Black else colorDeEstado(reporte.estado),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = if (corregir) 14.sp else 11.sp
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-        BotonVolver(alPulsar = alSalir, texto = "CERRAR SESIÓN")
-    }
-}
-
-@Composable
-private fun TileEstado(
-    etiqueta: String,
-    cantidad: Int,
-    color: Color,
-    modifier: Modifier = Modifier,
-    alerta: Boolean = false,
-    alPulsar: () -> Unit
-) {
-    val destacar = alerta && cantidad > 0
-    val fondo = if (destacar) colorParpadeoFondo() else VerdeProfundo
-    val borde = if (destacar) Modifier.border(3.dp, colorParpadeoBorde(), RoundedCornerShape(12.dp)) else Modifier
-
-    Button(
-        onClick = alPulsar,
-        modifier = modifier.height(80.dp).efectoPresion().then(borde),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = fondo)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = cantidad.toString(),
-                color = when {
-                    destacar -> AmarilloAlerta
-                    cantidad > 0 -> color
-                    else -> Acero
-                },
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold,
-                style = if (destacar) estiloConSombra() else LocalTextStyle.current
-            )
-            Text(
-                text = etiqueta,
-                color = if (destacar) Color.White else Acero,
-                fontSize = 10.sp,
-                fontWeight = if (destacar) FontWeight.ExtraBold else FontWeight.Normal,
-                style = if (destacar) estiloConSombra() else LocalTextStyle.current
-            )
-        }
-    }
-}
-
-@Composable
-fun PanelSupervisor(
-    consultarReportes: () -> Unit,
-    alSalir: () -> Unit
-) {
-
-    DialogoClima("supervisor")
-
-    ColumnaPantalla(fondoLogo = true) {
-
-        LogoVitairos()
-        Spacer(Modifier.height(15.dp))
-        Titulo("PANEL DEL SUPERVISOR")
-        Spacer(Modifier.height(12.dp))
-        TextoSecundario("Revisión y seguimiento de reportes")
-        Spacer(Modifier.height(35.dp))
-
-        BotonVerde("CONSULTAR REPORTES") {
-            consultarReportes()
-        }
-
-        Spacer(Modifier.height(15.dp))
-
-        BotonVerde("ESTADO DE REPORTES") {
-            consultarReportes()
-        }
-
-        Spacer(Modifier.height(30.dp))
-
-        BotonVolver(
-            alPulsar = alSalir,
-            texto = "CERRAR SESIÓN"
-        )
-    }
-}
-
-@Composable
 fun PantallaNuevoReporte(
     alVolver: () -> Unit
 ) {
@@ -1373,6 +1166,55 @@ fun PantallaEditarReporte(
         mutableStateOf(false)
     }
 
+    val adjuntosExistentes = remember(idReporte) { mutableStateListOf<String>() }
+    val nuevasFotos = remember(idReporte) { mutableStateListOf<Bitmap>() }
+    val nuevosArchivos = remember(idReporte) { mutableStateListOf<Pair<String, String>>() }
+    val totalAdjuntos = adjuntosExistentes.size + nuevasFotos.size + nuevosArchivos.size
+    val puedaAgregar = totalAdjuntos < 5
+
+    val abrirCamara = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { foto: Bitmap? ->
+        when {
+            foto == null -> mensaje = "No se capturó ninguna fotografía"
+            !puedaAgregar -> mensaje = "Máximo 5 adjuntos por reporte"
+            else -> { nuevasFotos.add(foto); mensaje = "" }
+        }
+    }
+
+    val solicitarPermisoCamara = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) abrirCamara.launch(null)
+        else mensaje = "Permiso de cámara denegado. Actívelo en Ajustes del celular."
+    }
+
+    val seleccionarImagen = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val mb = obtenerTamanoMb(contexto, uri)
+            when {
+                mb > 10 -> mensaje = "La imagen supera el límite de 10 MB (${mb} MB)"
+                !puedaAgregar -> mensaje = "Máximo 5 adjuntos por reporte"
+                else -> { nuevosArchivos.add(uri.toString() to "Imagen"); mensaje = "" }
+            }
+        }
+    }
+
+    val seleccionarPdf = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val mb = obtenerTamanoMb(contexto, uri)
+            when {
+                mb > 10 -> mensaje = "El PDF supera el límite de 10 MB (${mb} MB)"
+                !puedaAgregar -> mensaje = "Máximo 5 adjuntos por reporte"
+                else -> { nuevosArchivos.add(uri.toString() to "PDF"); mensaje = "" }
+            }
+        }
+    }
+
     LaunchedEffect(idReporte) {
 
         cargando = true
@@ -1392,6 +1234,8 @@ fun PantallaEditarReporte(
             turno = encontrado.turno
             severidad = encontrado.severidad
             observaciones = encontrado.observaciones
+            adjuntosExistentes.clear()
+            adjuntosExistentes.addAll(encontrado.archivoLocal.split("|").filter { it.isNotBlank() })
         }
 
         cargando = false
@@ -1516,12 +1360,15 @@ fun PantallaEditarReporte(
 
             Spacer(Modifier.height(25.dp))
 
-            val rutasAdjuntos = reporte.archivoLocal.split("|").filter { it.isNotBlank() }
-            Titulo("ARCHIVOS ADJUNTOS (${rutasAdjuntos.size})")
+            val esEditable = reporte.estado in listOf(
+                "BORRADOR", "EN_COLA", "PENDIENTE", "RECHAZADO", "REQUIERE_CORRECCIÓN"
+            )
+
+            Titulo("ARCHIVOS ADJUNTOS ($totalAdjuntos/5)")
             Spacer(Modifier.height(10.dp))
 
-            rutasAdjuntos.forEachIndexed { idx, ruta ->
-                val esPdf = ruta.endsWith(".pdf", ignoreCase = true)
+            adjuntosExistentes.toList().forEachIndexed { idx, ruta ->
+                val esPdf = remember(ruta) { esArchivoPdf(ruta) }
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .padding(vertical = 4.dp)
@@ -1535,6 +1382,14 @@ fun PantallaEditarReporte(
                         if (esPdf) "PDF ${idx + 1}" else "Imagen ${idx + 1}",
                         color = Hueso, fontSize = 13.sp, modifier = Modifier.weight(1f)
                     )
+                    if (esEditable) {
+                        IconButton(
+                            onClick = { adjuntosExistentes.remove(ruta) },
+                            modifier = Modifier.efectoPresion(0.8f)
+                        ) {
+                            Text("✕", color = Cobre, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
                 if (!esPdf) {
                     val imagen = cargarImagenLocal(ruta)
@@ -1549,6 +1404,80 @@ fun PantallaEditarReporte(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+            }
+
+            nuevasFotos.toList().forEachIndexed { i, bmp ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.size(64.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text("Foto nueva ${i + 1}", color = Hueso, modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = { nuevasFotos.remove(bmp) },
+                        modifier = Modifier.efectoPresion(0.8f)
+                    ) {
+                        Text("✕", color = Cobre, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            nuevosArchivos.toList().forEach { archivo ->
+                val (uri, etiqueta) = archivo
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .background(Color(0xFF102B23), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (etiqueta == "PDF") "📄" else "🖼️", fontSize = 20.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("$etiqueta nueva", color = Hueso, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = { nuevosArchivos.remove(archivo) },
+                        modifier = Modifier.efectoPresion(0.8f)
+                    ) {
+                        Text("✕", color = Cobre, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (etiqueta != "PDF") {
+                    val imagen = cargarImagenSeleccionada(uri)
+                    if (imagen != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Image(
+                            bitmap = imagen.asImageBitmap(),
+                            contentDescription = "Imagen nueva",
+                            modifier = Modifier.fillMaxWidth().height(180.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                }
+            }
+
+            if (esEditable) {
+                Spacer(Modifier.height(12.dp))
+                if (puedaAgregar) {
+                    BotonVerde("TOMAR FOTOGRAFÍA") {
+                        val tienePermiso = ContextCompat.checkSelfPermission(
+                            contexto, Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (tienePermiso) abrirCamara.launch(null)
+                        else solicitarPermisoCamara.launch(Manifest.permission.CAMERA)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    BotonVerde("SELECCIONAR IMAGEN") { seleccionarImagen.launch("image/*") }
+                    Spacer(Modifier.height(12.dp))
+                    BotonVerde("SELECCIONAR PDF") { seleccionarPdf.launch("application/pdf") }
+                } else {
+                    TextoSecundario("Límite de 5 adjuntos alcanzado")
+                }
             }
 
             Spacer(Modifier.height(25.dp))
@@ -1576,6 +1505,10 @@ fun PantallaEditarReporte(
                         ) {
 
                             mensaje = "Complete identificador, tipo, área y proceso"
+
+                        } else if (totalAdjuntos == 0) {
+
+                            mensaje = "Debe adjuntar al menos una fotografía, imagen o PDF"
 
                         } else if (!guardando) {
 
@@ -1607,13 +1540,27 @@ fun PantallaEditarReporte(
                                 observacionSupervisor = ""
                             )
 
+                            val rutasConservadas = adjuntosExistentes.toList()
+                            val fotosParaGuardar = nuevasFotos.toList()
+                            val archivosParaGuardar = nuevosArchivos.toList()
+
                             alcance.launch {
+
+                                val guardadosAhora = mutableListOf<File>()
 
                                 try {
 
                                     withContext(Dispatchers.IO) {
+                                        for (bmp in fotosParaGuardar) {
+                                            guardadosAhora.add(guardarArchivoLocal(contexto, bmp, "", "Foto"))
+                                        }
+                                        for ((uri, etiqueta) in archivosParaGuardar) {
+                                            guardadosAhora.add(guardarArchivoLocal(contexto, null, uri, etiqueta))
+                                        }
+                                        val rutas = (rutasConservadas + guardadosAhora.map { it.absolutePath })
+                                            .joinToString("|")
                                         baseDatos.reporteDao()
-                                            .actualizarReporte(actualizado)
+                                            .actualizarReporte(actualizado.copy(archivoLocal = rutas))
                                     }
 
                                     Toast.makeText(
@@ -1625,6 +1572,9 @@ fun PantallaEditarReporte(
 
                                 } catch (e: Exception) {
 
+                                    withContext(Dispatchers.IO) {
+                                        guardadosAhora.forEach { it.delete() }
+                                    }
                                     mensaje = "Error: " +
                                             (e.localizedMessage
                                                 ?: "No se pudo actualizar")

@@ -2,7 +2,7 @@
 
 **Asignatura:** DSY1105 · Desarrollo de Aplicaciones Móviles  
 **Institución:** Duoc UC  
-**Evaluación:** Proyecto final — Versión 1.4  
+**Evaluación:** Proyecto final — Versión 1.5  
 **Integrantes:**
 - Cindia Maldonado
 - Héctor Eduardo Contreras
@@ -92,11 +92,19 @@ com.vitairos.industrial/
 
 ## Entrega (EFT)
 
-- **APK final firmado (release):** [`entrega/VITAIROS_Industrial_v1.4_final.apk`](entrega/VITAIROS_Industrial_v1.4_final.apk) — versión 1.4, firma APK Signature Scheme v2.
-- **Informe final:** [`entrega/Informe_Final_VITAIROS_DSY1105.docx`](entrega/Informe_Final_VITAIROS_DSY1105.docx) — cambios de la versión final y evolución del proyecto en 9 intentos.
-- Versión anterior: [`entrega/VITAIROS_Industrial_v1.3_release.apk`](entrega/VITAIROS_Industrial_v1.3_release.apk) e [`entrega/Informe_DSY1105_VITAIROS_v2.docx`](entrega/Informe_DSY1105_VITAIROS_v2.docx).
+- **APK final firmado (release):** [`entrega/VITAIROS_Industrial_v1.5_final.apk`](entrega/VITAIROS_Industrial_v1.5_final.apk) — versión 1.5, firma APK Signature Scheme v2.
+- **Informe final:** [`entrega/Informe_Final_VITAIROS_DSY1105.docx`](entrega/Informe_Final_VITAIROS_DSY1105.docx) — roles, evolución del proyecto en 10 intentos, cambios y pruebas unitarias.
+- Versiones anteriores: [`entrega/VITAIROS_Industrial_v1.4_final.apk`](entrega/VITAIROS_Industrial_v1.4_final.apk), [`entrega/VITAIROS_Industrial_v1.3_release.apk`](entrega/VITAIROS_Industrial_v1.3_release.apk) e [`entrega/Informe_DSY1105_VITAIROS_v2.docx`](entrega/Informe_DSY1105_VITAIROS_v2.docx).
 
-### v1.4 — Proyecto final (29/11/2026)
+### v1.5 — Proyecto final (29/11/2026)
+- Paneles del operador y del supervisor rediseñados con tarjetas, campana de notificaciones y barra inferior
+- Perfiles simulados con foto para operador y supervisor
+- Reportes en cola y reportes rechazados visibles en el panel del operador, sin parpadeo
+- El supervisor aprueba o rechaza (con motivo) desde su panel
+- Al editar un reporte se pueden cambiar las fotos y PDF adjuntos
+- Clima en tarjeta, sin ventana emergente y sin nieve
+
+### v1.4 (29/11/2026)
 - Efecto visual y vibración al presionar todos los botones
 - Alertas rojas parpadeantes para reportes rechazados o con error; los que hay que corregir aparecen primero
 - El supervisor ve fotos y PDF adjuntos; los reportes rechazados se destacan en rojo oscuro con letras doradas

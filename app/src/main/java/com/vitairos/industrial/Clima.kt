@@ -16,8 +16,9 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private object ClimaSesion {
+object ClimaSesion {
     val mostrado = mutableSetOf<String>()
+    val clima: Clima by lazy { simularClima() }
 }
 
 data class Clima(
@@ -49,8 +50,7 @@ private val ESCENARIOS = listOf(
     Escenario(listOf(45, 48), 10.0..16.0, 4.0..7.0, 1.0..3.0, 0.0..10.0, 85..100, 5..25),
     Escenario(listOf(61, 63, 80), 8.0..15.0, 3.0..6.0, 0.0..2.0, 15.0..35.0, 75..95, 60..95),
     Escenario(listOf(95), 14.0..22.0, 4.0..8.0, 1.0..3.0, 35.0..60.0, 70..95, 70..100),
-    Escenario(listOf(71, 73), -4.0..4.0, 5.0..9.0, 1.0..4.0, 10.0..40.0, 60..90, 50..90),
-    Escenario(listOf(0, 1), 12.0..18.0, 14.0..20.0, 6.0..10.0, 40.0..70.0, 10..25, 0..5)
+    Escenario(listOf(0, 1), 14.0..20.0, 8.0..12.0, 6.0..10.0, 40.0..70.0, 10..25, 0..5)
 )
 
 private fun ClosedFloatingPointRange<Double>.azar() = Random.nextDouble(start, endInclusive)
@@ -74,7 +74,7 @@ private fun simularClima(): Clima {
     )
 }
 
-private fun descripcionClima(codigo: Int): Pair<String, String> = when (codigo) {
+fun descripcionClima(codigo: Int): Pair<String, String> = when (codigo) {
     0 -> "☀️" to "Despejado"
     1, 2 -> "🌤️" to "Parcialmente nublado"
     3 -> "☁️" to "Nublado"
@@ -112,7 +112,7 @@ fun DialogoClima(rol: String) {
 
     LaunchedEffect(Unit) {
         delay(700)
-        clima = simularClima()
+        clima = ClimaSesion.clima
     }
 
     val cerrar = {
