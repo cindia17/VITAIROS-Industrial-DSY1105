@@ -2,13 +2,12 @@
 
 **Asignatura:** DSY1105 · Desarrollo de Aplicaciones Móviles  
 **Institución:** Duoc UC  
-**Evaluación:** Parcial 2 — Encargo en parejas  
+**Evaluación:** Proyecto final — Versión 1.4  
 **Integrantes:**
 - Cindia Maldonado
 - Héctor Eduardo Contreras
 
-**N° de equipo:** [Completar]  
-**Docente:** [Completar]
+**Profesor:** Javier Sánchez
 
 ---
 
@@ -93,8 +92,18 @@ com.vitairos.industrial/
 
 ## Entrega (EFT)
 
-- **APK firmado (release):** [`entrega/VITAIROS_Industrial_v1.3_release.apk`](entrega/VITAIROS_Industrial_v1.3_release.apk) — versión 1.3, firma APK Signature Scheme v2, probado en Moto G56 5G.
-- **Informe técnico:** [`entrega/Informe_DSY1105_VITAIROS_v2.docx`](entrega/Informe_DSY1105_VITAIROS_v2.docx)
+- **APK final firmado (release):** [`entrega/VITAIROS_Industrial_v1.4_final.apk`](entrega/VITAIROS_Industrial_v1.4_final.apk) — versión 1.4, firma APK Signature Scheme v2.
+- **Informe final:** [`entrega/Informe_Final_VITAIROS_DSY1105.docx`](entrega/Informe_Final_VITAIROS_DSY1105.docx) — cambios de la versión final y evolución del proyecto en 9 intentos.
+- Versión anterior: [`entrega/VITAIROS_Industrial_v1.3_release.apk`](entrega/VITAIROS_Industrial_v1.3_release.apk) e [`entrega/Informe_DSY1105_VITAIROS_v2.docx`](entrega/Informe_DSY1105_VITAIROS_v2.docx).
+
+### v1.4 — Proyecto final (29/11/2026)
+- Efecto visual y vibración al presionar todos los botones
+- Alertas rojas parpadeantes para reportes rechazados o con error; los que hay que corregir aparecen primero
+- El supervisor ve fotos y PDF adjuntos; los reportes rechazados se destacan en rojo oscuro con letras doradas
+- Aviso de éxito al guardar, editar, aprobar o rechazar
+- Fondo con logos VITAIROS animados
+- Fecha y hora en vivo en Nuevo reporte
+- Clima simulado con recomendaciones (bloqueador solar, hidratación, abrigo) al entrar a los paneles
 - **Pruebas unitarias:** 10 pruebas Kotest 5.9.1 en `app/src/test/java/com/vitairos/industrial/ReporteTest.kt`
 
 ```
