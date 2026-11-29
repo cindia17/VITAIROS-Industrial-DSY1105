@@ -55,7 +55,6 @@ fun PantallaSincronizacion(
 
         Spacer(Modifier.height(25.dp))
 
-        // Tarjeta de resumen con colores de estado animados
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -76,7 +75,7 @@ fun PantallaSincronizacion(
                 FilaEstado("En cola", enCola, Color(0xFFD9B46C))
                 FilaEstado("Enviando", enviando, Color(0xFF64B5F6))
                 FilaEstado("Sincronizados", sincronizados, Color(0xFF69F0AE))
-                FilaEstado("Con error", conError, Color(0xFFDD7A52))
+                FilaEstado("Con error", conError, RojoAlerta)
                 FilaEstado("Total", reportes.size, Color(0xFFAAB6B7))
             }
         }
@@ -136,7 +135,6 @@ fun PantallaSincronizacion(
 
                             pendientes.forEachIndexed { index, reporte ->
 
-                                // Deduplicación: si ya existe un reporte sincronizado con el mismo identificadorDocumento, omitir reenvío
                                 val yaExiste = withContext(Dispatchers.IO) {
                                     baseDatos.reporteDao().contarDuplicadoSincronizado(
                                         reporte.identificadorDocumento, reporte.id
@@ -166,7 +164,6 @@ fun PantallaSincronizacion(
                                     intentoActual = "Intento $intento de 3 — ${reporte.identificadorDocumento}"
                                     delay(1_200)
 
-                                    // Falla simulada solo en intento 1 para demo (20% de reportes)
                                     val falla = intento == 1 && (index % 5 == 0) && pendientes.size > 1
 
                                     if (!falla) {
@@ -209,7 +206,7 @@ fun PantallaSincronizacion(
                     }
                 },
                 enabled = !sincronizando,
-                modifier = Modifier.fillMaxWidth().height(55.dp),
+                modifier = Modifier.fillMaxWidth().height(55.dp).efectoPresion(),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFFDD7A52)

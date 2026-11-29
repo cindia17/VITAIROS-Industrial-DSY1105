@@ -9,11 +9,28 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -85,7 +102,6 @@ private val TURNOS = listOf("Turno A – Día", "Turno B – Noche", "Turno C �
 
 private val SEVERIDADES = listOf("Baja", "Media", "Alta")
 
-// Paleta VITAIROS Industrial AI
 private val VerdeNoche = Color(0xFF081D16)
 private val VerdeProfundo = Color(0xFF102B23)
 private val VerdeMineral = Color(0xFF1B342D)
@@ -95,7 +111,6 @@ private val Cobre = Color(0xFFDD7A52)
 private val Oro = Color(0xFFD9B46C)
 private val Acero = Color(0xFFAAB6B7)
 
-// Compatibilidad con nombre anterior
 private val VerdeOscuro = VerdeNoche
 private val VerdeBoton = Color(0xFF00A859)
 private val Blanco = Hueso
@@ -106,11 +121,10 @@ fun colorDeEstado(estado: String): Color = when (estado) {
     "ENVIANDO"                 -> Color(0xFF64B5F6)
     "BORRADOR"                 -> Color(0xFFAAB6B7)
     "ERROR", "RECHAZADO",
-    "REQUIERE_CORRECCIÓN"      -> Color(0xFFDD7A52)
+    "REQUIERE_CORRECCIÓN"      -> RojoAlerta
     else                       -> Color(0xFFAAB6B7)
 }
 
-// ACTIVIDAD PRINCIPAL
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,7 +138,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// NAVEGACIÓN DE LA APLICACIÓN
 @Composable
 fun AplicacionVitairos() {
 
@@ -237,7 +250,8 @@ fun AplicacionVitairos() {
 
         "editar_reporte" -> PantallaEditarReporte(
             idReporte = reporteSeleccionado,
-            alVolver = { pantalla = "detalle_reporte" }
+            alVolver = { pantalla = "detalle_reporte" },
+            alGuardar = { pantalla = "panel_operador" }
         )
 
         "panel_supervisor" -> PanelSupervisor(
@@ -257,7 +271,6 @@ fun AplicacionVitairos() {
     }
 }
 
-// LOGO
 @Composable
 fun LogoVitairos() {
 
@@ -273,7 +286,6 @@ fun LogoVitairos() {
     )
 }
 
-// BIENVENIDA
 @Composable
 fun PantallaBienvenida(
     entrarOperador: () -> Unit,
@@ -306,7 +318,6 @@ fun PantallaBienvenida(
     }
 }
 
-// INICIO DE SESIÓN
 @Composable
 fun PantallaAcceso(
     tipoUsuario: String,
@@ -389,7 +400,95 @@ fun PantallaAcceso(
     }
 }
 
-// PANEL DEL OPERADOR
+@Composable
+fun AlertaCorreccion(
+    atencion: List<Reporte>,
+    alCorregir: () -> Unit
+) {
+
+    val transicion = rememberInfiniteTransition(label = "alerta")
+
+    val fondo by transicion.animateColor(
+        initialValue = Color(0xFFFF1744),
+        targetValue = Color(0xFFB00020),
+        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+        label = "fondoAlerta"
+    )
+    val borde by transicion.animateColor(
+        initialValue = Color(0xFFFFEB3B),
+        targetValue = Color.White,
+        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+        label = "bordeAlerta"
+    )
+    val latido by transicion.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.03f,
+        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+        label = "latidoAlerta"
+    )
+
+    val sombra = Shadow(color = Color.Black, offset = Offset(2f, 2f), blurRadius = 4f)
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = latido
+                scaleY = latido
+            }
+            .border(3.dp, borde, RoundedCornerShape(14.dp)),
+        colors = CardDefaults.cardColors(containerColor = fondo),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "⚠ ATENCIÓN ⚠",
+                color = Color(0xFFFFEB3B),
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 24.sp,
+                style = LocalTextStyle.current.copy(shadow = sombra)
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${atencion.size} reporte(s) deben corregirse YA",
+                color = Color.White,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 17.sp,
+                textAlign = TextAlign.Center,
+                style = LocalTextStyle.current.copy(shadow = sombra)
+            )
+            Spacer(Modifier.height(8.dp))
+            atencion.take(3).forEach { r ->
+                Text(
+                    "• ${r.identificadorDocumento} — " +
+                        if (r.estado == "REQUIERE_CORRECCIÓN") "RECHAZADO" else r.estado,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    style = LocalTextStyle.current.copy(shadow = sombra)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = alCorregir,
+                modifier = Modifier.fillMaxWidth().height(50.dp).efectoPresion(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFEB3B))
+            ) {
+                Text(
+                    "CORREGIR AHORA",
+                    color = Color.Black,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun PanelOperador(
     nuevoReporte: () -> Unit,
@@ -409,6 +508,8 @@ fun PanelOperador(
     val atencion = reportes.filter { it.estado == "ERROR" || it.estado == "REQUIERE_CORRECCIÓN" }
     val recientes = reportes.take(3)
 
+    DialogoClima("operador")
+
     ColumnaPantalla {
 
         LogoVitairos()
@@ -418,40 +519,17 @@ fun PanelOperador(
         TextoSecundario("Gestión de reportes en terreno")
         Spacer(Modifier.height(20.dp))
 
-        // Alerta de reportes que necesitan atención
         if (atencion.isNotEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF3B1010)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        "⚠ ${atencion.size} reporte(s) necesitan atención",
-                        color = Color(0xFFFFB4AB),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    atencion.take(2).forEach { r ->
-                        Text(
-                            "${r.identificadorDocumento} · ${r.estado}",
-                            color = Cobre,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
+            AlertaCorreccion(atencion, verReportes)
             Spacer(Modifier.height(14.dp))
         }
 
-        // Tiles de estado 2×2
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             TileEstado("En cola", cntEnCola, Oro, Modifier.weight(1f)) { verSincronizacion() }
-            TileEstado("Error / Correcc.", cntError, Cobre, Modifier.weight(1f)) { verReportes() }
+            TileEstado("Error / Correcc.", cntError, Cobre, Modifier.weight(1f), alerta = true) { verReportes() }
         }
         Spacer(Modifier.height(10.dp))
         Row(
@@ -466,7 +544,7 @@ fun PanelOperador(
 
         Button(
             onClick = nuevoReporte,
-            modifier = Modifier.fillMaxWidth().height(58.dp),
+            modifier = Modifier.fillMaxWidth().height(58.dp).efectoPresion(),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Cobre)
         ) {
@@ -480,7 +558,6 @@ fun PanelOperador(
         Spacer(Modifier.height(10.dp))
         BotonVerde("HISTORIAL") { verHistorial() }
 
-        // Actividad reciente
         if (recientes.isNotEmpty()) {
             Spacer(Modifier.height(22.dp))
             Text(
@@ -492,9 +569,17 @@ fun PanelOperador(
             )
             Spacer(Modifier.height(10.dp))
             recientes.forEach { reporte ->
+                val corregir = necesitaCorreccion(reporte.estado)
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = VerdeProfundo),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (corregir) Modifier.border(3.dp, colorParpadeoBorde(), RoundedCornerShape(10.dp))
+                            else Modifier
+                        ),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (corregir) colorParpadeoFondo() else VerdeProfundo
+                    ),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Row(
@@ -505,17 +590,22 @@ fun PanelOperador(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 reporte.identificadorDocumento,
-                                color = Hueso,
-                                fontWeight = FontWeight.Bold,
+                                color = if (corregir) Color.Black else Hueso,
+                                fontWeight = if (corregir) FontWeight.ExtraBold else FontWeight.Bold,
                                 fontSize = 13.sp
                             )
-                            Text(reporte.tipoReporte, color = Acero, fontSize = 12.sp)
+                            Text(
+                                reporte.tipoReporte,
+                                color = if (corregir) Color.Black else Acero,
+                                fontWeight = if (corregir) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 12.sp
+                            )
                         }
                         Text(
-                            "● ${reporte.estado}",
-                            color = colorDeEstado(reporte.estado),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
+                            if (corregir) "⚠ ${nombreEstadoVisible(reporte.estado)}" else "● ${reporte.estado}",
+                            color = if (corregir) Color.Black else colorDeEstado(reporte.estado),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = if (corregir) 14.sp else 11.sp
                         )
                     }
                 }
@@ -528,41 +618,57 @@ fun PanelOperador(
     }
 }
 
-// TILE DE ESTADO para el dashboard
 @Composable
 private fun TileEstado(
     etiqueta: String,
     cantidad: Int,
     color: Color,
     modifier: Modifier = Modifier,
+    alerta: Boolean = false,
     alPulsar: () -> Unit
 ) {
+    val destacar = alerta && cantidad > 0
+    val fondo = if (destacar) colorParpadeoFondo() else VerdeProfundo
+    val borde = if (destacar) Modifier.border(3.dp, colorParpadeoBorde(), RoundedCornerShape(12.dp)) else Modifier
+
     Button(
         onClick = alPulsar,
-        modifier = modifier.height(80.dp),
+        modifier = modifier.height(80.dp).efectoPresion().then(borde),
         shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = VerdeProfundo)
+        colors = ButtonDefaults.buttonColors(containerColor = fondo)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = cantidad.toString(),
-                color = if (cantidad > 0) color else Acero,
+                color = when {
+                    destacar -> AmarilloAlerta
+                    cantidad > 0 -> color
+                    else -> Acero
+                },
                 fontSize = 26.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold,
+                style = if (destacar) estiloConSombra() else LocalTextStyle.current
             )
-            Text(text = etiqueta, color = Acero, fontSize = 10.sp)
+            Text(
+                text = etiqueta,
+                color = if (destacar) Color.White else Acero,
+                fontSize = 10.sp,
+                fontWeight = if (destacar) FontWeight.ExtraBold else FontWeight.Normal,
+                style = if (destacar) estiloConSombra() else LocalTextStyle.current
+            )
         }
     }
 }
 
-// PANEL DEL SUPERVISOR
 @Composable
 fun PanelSupervisor(
     consultarReportes: () -> Unit,
     alSalir: () -> Unit
 ) {
 
-    ColumnaPantalla {
+    DialogoClima("supervisor")
+
+    ColumnaPantalla(fondoLogo = true) {
 
         LogoVitairos()
         Spacer(Modifier.height(15.dp))
@@ -590,7 +696,6 @@ fun PanelSupervisor(
     }
 }
 
-// NUEVO REPORTE
 @Composable
 fun PantallaNuevoReporte(
     alVolver: () -> Unit
@@ -615,9 +720,7 @@ fun PantallaNuevoReporte(
     var severidad by rememberSaveable { mutableStateOf("") }
     var ubicacion by rememberSaveable { mutableStateOf("") }
     var observaciones by rememberSaveable { mutableStateOf("") }
-    // adjuntosUri: "uri1::Imagen|uri2::PDF" (saveable)
     var adjuntosUri by rememberSaveable { mutableStateOf("") }
-    // adjuntosBitmaps: fotos tomadas con cámara (no saveable, se pierden al rotar)
     val adjuntosBitmaps = remember { mutableStateListOf<Bitmap>() }
     val adjuntosUriList = if (adjuntosUri.isBlank()) emptyList<Pair<String, String>>()
                          else adjuntosUri.split("|").map {
@@ -634,8 +737,12 @@ fun PantallaNuevoReporte(
     val necesitaEquipo = tipoReporte in TIPOS_CON_EQUIPO
     val esIncidente = tipoReporte == "Incidente o hallazgo"
 
-    val fechaHora = rememberSaveable {
-        SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
+    var ahora by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            ahora = Date()
+            kotlinx.coroutines.delay(1000)
+        }
     }
 
     val abrirCamara = rememberLauncherForActivityResult(
@@ -700,7 +807,34 @@ fun PantallaNuevoReporte(
         Titulo("NUEVO REPORTE")
         Spacer(Modifier.height(10.dp))
         TextoSecundario("Registro de reporte operacional")
-        Spacer(Modifier.height(25.dp))
+        Spacer(Modifier.height(14.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth().border(2.dp, Oro, RoundedCornerShape(12.dp)),
+            colors = CardDefaults.cardColors(containerColor = VerdeProfundo),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "📅 " + SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(ahora),
+                    color = Oro,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                )
+                Text(
+                    "🕒 " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(ahora),
+                    color = Oro,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp
+                )
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
 
         CampoTexto(
             identificador,
@@ -714,10 +848,7 @@ fun PantallaNuevoReporte(
             valor = tipoReporte,
             opciones = TIPOS_REPORTE,
             etiqueta = "Tipo de reporte",
-            alSeleccionar = {
-                tipoReporte = it
-                if (it !in TIPOS_CON_EQUIPO) equipo = ""
-            }
+            alSeleccionar = { tipoReporte = it }
         )
 
         Spacer(Modifier.height(14.dp))
@@ -747,21 +878,17 @@ fun PantallaNuevoReporte(
             alSeleccionar = { turno = it }
         )
 
-        AnimatedVisibility(visible = necesitaEquipo) {
-            Column {
-                Spacer(Modifier.height(14.dp))
-                CampoTexto(
-                    equipo,
-                    {
-                        equipo = it
-                        errorEquipo = if (it.trim().length < 3 && it.isNotEmpty())
-                            "Mínimo 3 caracteres" else null
-                    },
-                    "Equipo / TAG (ej: CV-104)",
-                    error = errorEquipo
-                )
-            }
-        }
+        Spacer(Modifier.height(14.dp))
+        CampoTexto(
+            equipo,
+            {
+                equipo = it
+                errorEquipo = if (it.trim().length < 3 && it.isNotEmpty())
+                    "Mínimo 3 caracteres" else null
+            },
+            "Equipo / TAG (ej: CV-104)",
+            error = errorEquipo
+        )
 
         AnimatedVisibility(visible = esIncidente) {
             Column {
@@ -783,10 +910,6 @@ fun PantallaNuevoReporte(
         )
 
         Spacer(Modifier.height(14.dp))
-
-        Text("Fecha y hora: $fechaHora", color = Blanco)
-
-        Spacer(Modifier.height(10.dp))
 
         Text("Usuario: OPERADOR", color = Blanco)
 
@@ -827,7 +950,6 @@ fun PantallaNuevoReporte(
 
         Spacer(Modifier.height(20.dp))
 
-        // Fotos de cámara
         adjuntosBitmaps.forEachIndexed { i, bmp ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -841,13 +963,15 @@ fun PantallaNuevoReporte(
                 )
                 Spacer(Modifier.width(12.dp))
                 Text("Foto ${i + 1}", color = Hueso, modifier = Modifier.weight(1f))
-                IconButton(onClick = { adjuntosBitmaps.removeAt(i) }) {
+                IconButton(
+                    onClick = { adjuntosBitmaps.removeAt(i) },
+                    modifier = Modifier.efectoPresion(0.8f)
+                ) {
                     Text("✕", color = Cobre, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        // Archivos desde galería / PDF
         adjuntosUriList.forEachIndexed { i, (uri, label) ->
             Row(
                 modifier = Modifier.fillMaxWidth()
@@ -859,11 +983,14 @@ fun PantallaNuevoReporte(
                 Text(if (label == "PDF") "📄" else "🖼️", fontSize = 22.sp)
                 Spacer(Modifier.width(10.dp))
                 Text(label, color = Hueso, modifier = Modifier.weight(1f), fontSize = 14.sp)
-                IconButton(onClick = {
-                    val lista = adjuntosUri.split("|").toMutableList()
-                    lista.removeAt(i)
-                    adjuntosUri = lista.joinToString("|")
-                }) {
+                IconButton(
+                    onClick = {
+                        val lista = adjuntosUri.split("|").toMutableList()
+                        lista.removeAt(i)
+                        adjuntosUri = lista.joinToString("|")
+                    },
+                    modifier = Modifier.efectoPresion(0.8f)
+                ) {
                     Text("✕", color = Cobre, fontWeight = FontWeight.Bold)
                 }
             }
@@ -913,6 +1040,7 @@ fun PantallaNuevoReporte(
                         val sev = severidad.trim()
                         val ubic = ubicacion.trim()
                         val obs = observaciones.trim()
+                        val fechaHora = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date())
                         val bitmapsActuales = adjuntosBitmaps.toList()
                         val uriListActual = adjuntosUriList.toList()
 
@@ -958,20 +1086,12 @@ fun PantallaNuevoReporte(
                                     baseDatos.reporteDao().guardarReporte(reporte)
                                 }
 
-                                mensaje = "Reporte guardado correctamente sin Internet"
-
-                                val newF = SimpleDateFormat("yyMMdd", Locale.getDefault()).format(Date())
-                                identificador = "VIA-$newF-${(1000..9999).random()}"
-                                tipoReporte = ""
-                                area = ""
-                                proceso = ""
-                                turno = ""
-                                equipo = ""
-                                severidad = ""
-                                ubicacion = ""
-                                observaciones = ""
-                                adjuntosUri = ""
-                                adjuntosBitmaps.clear()
+                                Toast.makeText(
+                                    contexto,
+                                    "Reporte guardado exitosamente",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                alVolver()
 
                             } catch (e: Exception) {
                                 withContext(Dispatchers.IO) {
@@ -987,7 +1107,7 @@ fun PantallaNuevoReporte(
                 }
             },
             enabled = !guardando,
-            modifier = Modifier.fillMaxWidth().height(55.dp),
+            modifier = Modifier.fillMaxWidth().height(55.dp).efectoPresion(),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = VerdeBoton)
         ) {
@@ -1008,7 +1128,6 @@ fun PantallaNuevoReporte(
     }
 }
 
-// REPORTES GUARDADOS
 @Composable
 fun PantallaReportesGuardados(
     alAbrirReporte: (Int) -> Unit,
@@ -1021,7 +1140,6 @@ fun PantallaReportesGuardados(
 
     var reporteAEliminar by remember { mutableStateOf<Reporte?>(null) }
 
-    // Diálogo de confirmación para eliminar
     reporteAEliminar?.let { reporte ->
         AlertDialog(
             onDismissRequest = { reporteAEliminar = null },
@@ -1033,15 +1151,26 @@ fun PantallaReportesGuardados(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.eliminar(reporte)
-                    reporteAEliminar = null
-                }) {
-                    Text("ELIMINAR", color = Color(0xFFDD7A52), fontWeight = FontWeight.Bold)
+                Button(
+                    onClick = {
+                        viewModel.eliminar(reporte)
+                        reporteAEliminar = null
+                    },
+                    modifier = Modifier.efectoPresion(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFD32F2F),
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("ELIMINAR", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { reporteAEliminar = null }) {
+                TextButton(
+                    onClick = { reporteAEliminar = null },
+                    modifier = Modifier.efectoPresion()
+                ) {
                     Text("CANCELAR", color = Color(0xFFAAB6B7))
                 }
             },
@@ -1070,12 +1199,19 @@ fun PantallaReportesGuardados(
 
             Spacer(Modifier.height(20.dp))
 
-            reportes.forEach { reporte ->
+            reportes.sortedByDescending { necesitaCorreccion(it.estado) }.forEach { reporte ->
+
+                val corregir = necesitaCorreccion(reporte.estado)
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (corregir) Modifier.border(3.dp, colorParpadeoBorde(), RoundedCornerShape(12.dp))
+                            else Modifier
+                        ),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF12392D)
+                        containerColor = if (corregir) Color(0xFF5C0A12) else Color(0xFF12392D)
                     ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -1125,13 +1261,16 @@ fun PantallaReportesGuardados(
 
                         Spacer(Modifier.height(15.dp))
 
-                        val colorEstado = colorDeEstado(reporte.estado)
-                        Text(
-                            text = "● ${reporte.estado}",
-                            color = colorEstado,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
+                        if (necesitaCorreccion(reporte.estado)) {
+                            AvisoCorreccion(reporte.estado)
+                        } else {
+                            Text(
+                                text = "● ${reporte.estado}",
+                                color = colorDeEstado(reporte.estado),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
 
                         Spacer(Modifier.height(12.dp))
 
@@ -1141,13 +1280,17 @@ fun PantallaReportesGuardados(
                         ) {
                             Button(
                                 onClick = { alAbrirReporte(reporte.id) },
-                                modifier = Modifier.weight(1f).height(48.dp),
+                                modifier = Modifier.weight(1f).height(48.dp).efectoPresion(),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF00A859)
+                                    containerColor = if (corregir) AmarilloAlerta else Color(0xFF00A859)
                                 )
                             ) {
-                                Text("VER", color = Blanco, fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (corregir) "CORREGIR" else "VER",
+                                    color = if (corregir) Color.Black else Blanco,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                             }
 
                             if (reporte.estado == "ERROR") {
@@ -1155,7 +1298,7 @@ fun PantallaReportesGuardados(
                                     onClick = {
                                         viewModel.actualizar(reporte.copy(estado = "EN_COLA"))
                                     },
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.height(48.dp).efectoPresion(),
                                     shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = Color(0xFFD9B46C)
@@ -1169,15 +1312,16 @@ fun PantallaReportesGuardados(
                                     "BORRADOR", "EN_COLA", "PENDIENTE", "REQUIERE_CORRECCIÓN", "ERROR"
                                 )
                             ) {
-                                OutlinedButton(
+                                Button(
                                     onClick = { reporteAEliminar = reporte },
-                                    modifier = Modifier.height(48.dp),
+                                    modifier = Modifier.height(48.dp).efectoPresion(),
                                     shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = Color(0xFFDD7A52)
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFFD32F2F),
+                                        contentColor = Color.Black
                                     )
                                 ) {
-                                    Text("ELIMINAR", fontWeight = FontWeight.Bold)
+                                    Text("ELIMINAR", color = Color.Black, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1193,11 +1337,11 @@ fun PantallaReportesGuardados(
     }
 }
 
-// VER Y CORREGIR REPORTE
 @Composable
 fun PantallaEditarReporte(
     idReporte: Int,
-    alVolver: () -> Unit
+    alVolver: () -> Unit,
+    alGuardar: () -> Unit
 ) {
 
     val contexto = LocalContext.current
@@ -1253,7 +1397,7 @@ fun PantallaEditarReporte(
         cargando = false
     }
 
-    ColumnaPantalla {
+    ColumnaPantalla(logoRojo = reporteOriginal?.let { necesitaCorreccion(it.estado) } == true) {
 
         Titulo("VER Y CORREGIR REPORTE")
         Spacer(Modifier.height(15.dp))
@@ -1284,24 +1428,11 @@ fun PantallaEditarReporte(
 
                 Spacer(Modifier.height(20.dp))
 
-                Text(
-                    text = "MOTIVO DEL RECHAZO",
-                    color = Color(0xFFFFB4AB),
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                TextoSecundario(
-                    reporte.observacionSupervisor.ifBlank {
+                AvisoCorreccion(
+                    estado = reporte.estado,
+                    motivo = reporte.observacionSupervisor.ifBlank {
                         "El supervisor no registró un motivo."
                     }
-                )
-
-                Spacer(Modifier.height(15.dp))
-
-                TextoSecundario(
-                    "Corrija la información y envíe nuevamente el reporte."
                 )
             }
 
@@ -1355,16 +1486,12 @@ fun PantallaEditarReporte(
                 alSeleccionar = { turno = it }
             )
 
-            AnimatedVisibility(visible = necesitaEquipoEditar) {
-                Column {
-                    Spacer(Modifier.height(14.dp))
-                    CampoTexto(
-                        equipo,
-                        { equipo = it },
-                        "Equipo / TAG (ej: CV-104)"
-                    )
-                }
-            }
+            Spacer(Modifier.height(14.dp))
+            CampoTexto(
+                equipo,
+                { equipo = it },
+                "Equipo / TAG (ej: CV-104)"
+            )
 
             AnimatedVisibility(visible = esIncidenteEditar) {
                 Column {
@@ -1489,10 +1616,12 @@ fun PantallaEditarReporte(
                                             .actualizarReporte(actualizado)
                                     }
 
-                                    reporteOriginal = actualizado
-
-                                    mensaje =
-                                        "Reporte actualizado y enviado nuevamente a revisión"
+                                    Toast.makeText(
+                                        contexto,
+                                        "Reporte editado exitosamente",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    alGuardar()
 
                                 } catch (e: Exception) {
 
@@ -1510,7 +1639,8 @@ fun PantallaEditarReporte(
                     enabled = !guardando,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(55.dp),
+                        .height(55.dp)
+                        .efectoPresion(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VerdeBoton
@@ -1546,7 +1676,6 @@ fun PantallaEditarReporte(
     }
 }
 
-// DETALLE DE REPORTE (solo lectura)
 @Composable
 fun PantallaDetalleReporte(
     idReporte: Int,
@@ -1595,13 +1724,18 @@ fun PantallaDetalleReporte(
                 )
             ) {
                 Text(
-                    r.estado,
+                    nombreEstadoVisible(r.estado),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     color = colorDeEstado(r.estado),
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
             }
+        }
+
+        if (necesitaCorreccion(r.estado)) {
+            Spacer(Modifier.height(14.dp))
+            AvisoCorreccion(r.estado)
         }
 
         Spacer(Modifier.height(18.dp))
@@ -1684,7 +1818,6 @@ fun PantallaDetalleReporte(
     }
 }
 
-// TAMAÑO DE ARCHIVO EN MB
 private fun obtenerTamanoMb(contexto: Context, uri: Uri): Int {
     return try {
         val cursor = contexto.contentResolver.query(uri, null, null, null, null)
@@ -1696,7 +1829,6 @@ private fun obtenerTamanoMb(contexto: Context, uri: Uri): Int {
     } catch (e: Exception) { 0 }
 }
 
-// CARGAR IMAGEN GUARDADA
 @Composable
 fun cargarImagenLocal(
     ruta: String
@@ -1718,23 +1850,22 @@ fun cargarImagenLocal(
     }
 }
 
-// MOSTRAR DATOS
 @Composable
 fun TextoDato(
     nombre: String,
-    valor: String
+    valor: String,
+    color: Color = Blanco
 ) {
 
     Text(
         text = "$nombre: $valor",
-        color = Blanco,
+        color = color,
         fontSize = 14.sp
     )
 
     Spacer(Modifier.height(6.dp))
 }
 
-// GUARDAR ARCHIVO LOCAL
 private fun guardarArchivoLocal(
     contexto: Context,
     fotografia: Bitmap?,
@@ -1757,7 +1888,7 @@ private fun guardarArchivoLocal(
 
         fotografia != null -> "jpg"
 
-        nombreArchivo == "PDF seleccionado" -> "pdf"
+        nombreArchivo == "PDF" || nombreArchivo == "PDF seleccionado" -> "pdf"
 
         else -> "imagen"
     }
@@ -1813,7 +1944,6 @@ private fun guardarArchivoLocal(
     }
 }
 
-// VISTA PREVIA DE IMAGEN SELECCIONADA
 @Composable
 fun cargarImagenSeleccionada(
     archivoUri: String
@@ -1848,27 +1978,100 @@ fun cargarImagenSeleccionada(
     }
 }
 
-// ESTRUCTURA DE PANTALLAS
 @Composable
 fun ColumnaPantalla(
+    fondoLogo: Boolean = true,
+    logoRojo: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(VerdeOscuro)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        content = contenido
-    )
+    ) {
+
+        if (fondoLogo) {
+            FondoLogoAnimado(logoRojo)
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = contenido
+        )
+    }
 }
 
-// DROPDOWN SELECTOR
+@Composable
+fun BoxScope.FondoLogoAnimado(rojo: Boolean = false) {
+
+    val transicion = rememberInfiniteTransition(label = "fondoLogos")
+
+    val tiempo by transicion.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Restart),
+        label = "tiempo"
+    )
+
+    val logo = painterResource(id = R.drawable.logo_vitairos)
+    val filtro = if (rojo) ColorFilter.tint(RojoAlerta, BlendMode.SrcIn) else null
+
+    BoxWithConstraints(modifier = Modifier.matchParentSize()) {
+
+        val anchoPx = constraints.maxWidth.toFloat()
+        val altoPx = constraints.maxHeight.toFloat()
+
+        LOGOS_FONDO.forEach { l ->
+            Image(
+                painter = logo,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(l.tamano.dp)
+                    .graphicsLayer {
+                        val t = tiempo * l.velocidad + l.fase
+                        translationX = anchoPx * l.x - size.width / 2 + sin(t) * l.amplitud.dp.toPx()
+                        translationY = altoPx * l.y - size.height / 2 + cos(t) * l.amplitud.dp.toPx()
+                        rotationZ = sin(t) * 20f
+                        val base = 0.38f + 0.14f * sin(t * 2)
+                        alpha = if (rojo) (base * 1.5f).coerceAtMost(0.8f) else base
+                    },
+                contentScale = ContentScale.Fit,
+                colorFilter = filtro
+            )
+        }
+    }
+}
+
+private class LogoFondo(
+    val x: Float,
+    val y: Float,
+    val tamano: Int,
+    val amplitud: Int,
+    val velocidad: Int,
+    val fase: Float
+)
+
+private val LOGOS_FONDO = listOf(
+    LogoFondo(0.18f, 0.08f, 70, 30, 1, 0.0f),
+    LogoFondo(0.75f, 0.14f, 55, 40, 2, 1.2f),
+    LogoFondo(0.45f, 0.28f, 85, 25, 1, 2.5f),
+    LogoFondo(0.12f, 0.42f, 60, 35, 2, 3.7f),
+    LogoFondo(0.82f, 0.45f, 75, 30, 1, 4.4f),
+    LogoFondo(0.40f, 0.58f, 50, 45, 3, 0.8f),
+    LogoFondo(0.20f, 0.74f, 80, 30, 1, 5.1f),
+    LogoFondo(0.70f, 0.72f, 60, 40, 2, 2.0f),
+    LogoFondo(0.50f, 0.90f, 70, 30, 1, 3.1f),
+    LogoFondo(0.88f, 0.92f, 50, 35, 3, 5.8f)
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DropdownSelector(
@@ -1913,7 +2116,6 @@ fun DropdownSelector(
     }
 }
 
-// CAMPOS DE TEXTO
 @Composable
 fun CampoTexto(
     valor: String,
@@ -1946,7 +2148,6 @@ fun CampoTexto(
     )
 }
 
-// COLORES DE CAMPOS
 @Composable
 fun coloresCampos() =
     OutlinedTextFieldDefaults.colors(
@@ -1959,7 +2160,6 @@ fun coloresCampos() =
         cursorColor = Blanco
     )
 
-// TÍTULOS
 @Composable
 fun Titulo(texto: String) {
 
@@ -1972,7 +2172,6 @@ fun Titulo(texto: String) {
     )
 }
 
-// TEXTO SECUNDARIO
 @Composable
 fun TextoSecundario(texto: String) {
 
@@ -1983,7 +2182,6 @@ fun TextoSecundario(texto: String) {
     )
 }
 
-// ERRORES
 @Composable
 fun TextoError(texto: String) {
 
@@ -1994,10 +2192,11 @@ fun TextoError(texto: String) {
     )
 }
 
-// BOTÓN VERDE
 @Composable
 fun BotonVerde(
     texto: String,
+    colorFondo: Color = VerdeBoton,
+    colorTexto: Color = Blanco,
     alPulsar: () -> Unit
 ) {
 
@@ -2005,30 +2204,33 @@ fun BotonVerde(
         onClick = alPulsar,
         modifier = Modifier
             .fillMaxWidth()
-            .height(55.dp),
+            .height(55.dp)
+            .efectoPresion(),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = VerdeBoton
+            containerColor = colorFondo
         )
     ) {
 
         Text(
             text = texto,
-            color = Blanco,
+            color = colorTexto,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
         )
     }
 }
 
-// BOTÓN VOLVER
 @Composable
 fun BotonVolver(
     alPulsar: () -> Unit,
     texto: String = "VOLVER"
 ) {
 
-    TextButton(onClick = alPulsar) {
+    TextButton(
+        onClick = alPulsar,
+        modifier = Modifier.efectoPresion()
+    ) {
 
         Text(
             text = texto,

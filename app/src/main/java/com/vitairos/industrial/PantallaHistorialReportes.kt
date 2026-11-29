@@ -101,7 +101,7 @@ fun PantallaHistorialReportes(
                 onClick = {
                     filtro = opcion
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().efectoPresion(),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = if (filtro == opcion) {
@@ -190,15 +190,17 @@ fun PantallaHistorialReportes(
                             reporte.fechaHora
                         )
 
-                        val colorEstado = colorDeEstado(reporte.estado)
-
                         Spacer(Modifier.height(8.dp))
 
-                        Text(
-                            text = "Estado: ${reporte.estado}",
-                            color = colorEstado,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (necesitaCorreccion(reporte.estado)) {
+                            AvisoCorreccion(reporte.estado)
+                        } else {
+                            Text(
+                                text = "Estado: ${reporte.estado}",
+                                color = colorDeEstado(reporte.estado),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
 
                         if (
                             reporte.observacionSupervisor.isNotBlank()

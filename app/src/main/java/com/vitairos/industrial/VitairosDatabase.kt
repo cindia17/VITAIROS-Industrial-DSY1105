@@ -24,8 +24,6 @@ abstract class VitairosDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: VitairosDatabase? = null
 
-        // Actualiza la base de datos
-        // desde la versión 1 a la versión 2.
         private val MIGRACION_1_2 = object : Migration(1, 2) {
 
             override fun migrate(

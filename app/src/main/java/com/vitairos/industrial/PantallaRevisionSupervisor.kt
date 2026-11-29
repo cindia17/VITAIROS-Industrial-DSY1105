@@ -1,7 +1,20 @@
 
 package com.vitairos.industrial
 
+import android.widget.Toast
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -14,7 +27,49 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-import java.io.File
+private fun fueRechazado(estado: String) =
+    estado == "RECHAZADO" || estado == "REQUIERE_CORRECCIÓN"
+
+private val RojoBrillante = Color(0xFFFF1744)
+private val RojoOscuro = Color(0xFF8B0000)
+private val Dorado = Color(0xFFFFD700)
+
+@Composable
+private fun estiloDorado(): TextStyle = LocalTextStyle.current.copy(
+    shadow = Shadow(color = Color.Black, offset = Offset(2f, 2f), blurRadius = 3f)
+)
+
+@Composable
+private fun colorParpadeoDorado(): Color {
+    val transicion = rememberInfiniteTransition(label = "bordeDorado")
+    val color by transicion.animateColor(
+        initialValue = Dorado,
+        targetValue = Color(0xFFFFF59D),
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "dorado"
+    )
+    return color
+}
+
+@Composable
+private fun EtiquetaRechazado(color: Color = RojoBrillante) {
+    val enTarjeta = color == RojoBrillante
+    Text(
+        text = "✕ RECHAZADO",
+        color = if (enTarjeta) Dorado else color,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 22.sp,
+        style = if (enTarjeta) estiloDorado() else LocalTextStyle.current,
+        modifier = Modifier
+            .then(
+                if (enTarjeta) Modifier.background(Color.Black, RoundedCornerShape(8.dp))
+                else Modifier
+            )
+            .border(2.dp, if (enTarjeta) Dorado else color, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    )
+    Spacer(Modifier.height(6.dp))
+}
 
 @Composable
 fun PantallaRevisionSupervisor(
@@ -65,10 +120,20 @@ fun PantallaRevisionSupervisor(
 
                 reportes.forEach { reporte ->
 
+                    val rechazado = fueRechazado(reporte.estado)
+                    val colorTexto = if (rechazado) Dorado else Color.White
+                    val estiloTexto = if (rechazado) estiloDorado() else LocalTextStyle.current
+
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (rechazado) Modifier.border(4.dp, colorParpadeoDorado(), RoundedCornerShape(12.dp))
+                                else Modifier
+                            ),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFF12392D)
+                            containerColor = if (rechazado) RojoOscuro else Color(0xFF12392D)
                         )
                     ) {
 
@@ -78,26 +143,39 @@ fun PantallaRevisionSupervisor(
 
                             Text(
                                 text = "REPORTE N.º ${reporte.id}",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                color = colorTexto,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = if (rechazado) 18.sp else 14.sp,
+                                style = estiloTexto
                             )
 
                             Spacer(Modifier.height(8.dp))
 
-                            TextoDato(
-                                "Documento",
-                                reporte.identificadorDocumento
+                            Text(
+                                text = "Documento: ${reporte.identificadorDocumento}",
+                                color = colorTexto,
+                                fontWeight = if (rechazado) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 15.sp,
+                                style = estiloTexto
                             )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Tipo: ${reporte.tipoReporte}",
+                                color = colorTexto,
+                                fontWeight = if (rechazado) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 15.sp,
+                                style = estiloTexto
+                            )
+                            Spacer(Modifier.height(8.dp))
 
-                            TextoDato(
-                                "Tipo",
-                                reporte.tipoReporte
-                            )
-
-                            TextoDato(
-                                "Estado",
-                                reporte.estado
-                            )
+                            if (rechazado) {
+                                EtiquetaRechazado()
+                            } else {
+                                TextoDato(
+                                    "Estado",
+                                    reporte.estado
+                                )
+                            }
 
                             Spacer(Modifier.height(12.dp))
 
@@ -200,21 +278,18 @@ fun PantallaRevisionSupervisor(
                     reporte.observaciones
                 )
 
-                TextoDato(
-                    "Estado",
-                    reporte.estado
-                )
+                if (fueRechazado(reporte.estado)) {
+                    EtiquetaRechazado()
+                } else {
+                    TextoDato(
+                        "Estado",
+                        reporte.estado
+                    )
+                }
 
                 Spacer(Modifier.height(15.dp))
 
-                Titulo("ARCHIVO ADJUNTO")
-
-                Spacer(Modifier.height(10.dp))
-
-                TextoDato(
-                    "Archivo",
-                    File(reporte.archivoLocal).name
-                )
+                VistaAdjuntos(reporte.archivoLocal)
 
                 Spacer(Modifier.height(20.dp))
 
@@ -254,7 +329,12 @@ fun PantallaRevisionSupervisor(
                                             )
                                     }
 
-                                    mensaje = "Reporte aprobado correctamente"
+                                    Toast.makeText(
+                                        contexto,
+                                        "Reporte aprobado exitosamente",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    idSeleccionado = null
 
                                 } catch (e: Exception) {
 
@@ -272,7 +352,11 @@ fun PantallaRevisionSupervisor(
 
                     Spacer(Modifier.height(15.dp))
 
-                    BotonVerde("RECHAZAR REPORTE") {
+                    BotonVerde(
+                        "RECHAZAR REPORTE",
+                        colorFondo = Color(0xFFD32F2F),
+                        colorTexto = Color.Black
+                    ) {
 
                         if (observacionSupervisor.isBlank()) {
 
@@ -300,7 +384,12 @@ fun PantallaRevisionSupervisor(
                                             )
                                     }
 
-                                    mensaje = "Reporte rechazado. Motivo guardado."
+                                    Toast.makeText(
+                                        contexto,
+                                        "Reporte rechazado exitosamente",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    idSeleccionado = null
 
                                 } catch (e: Exception) {
 

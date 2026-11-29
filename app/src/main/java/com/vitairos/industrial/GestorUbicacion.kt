@@ -110,7 +110,7 @@ fun SelectorUbicacion(
                 }
             },
             enabled = !obteniendo,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp).efectoPresion(),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFF102B23),

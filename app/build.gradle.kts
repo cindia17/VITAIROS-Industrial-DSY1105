@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Credenciales de firma (keystore.properties no se sube a git)
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -48,8 +47,6 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
             optimization {
-                // R8 rompía clases de Kotlin en el APK release
-                // (IllegalAccessError en kotlin.collections al iniciar)
                 enable = false
                 packageScope = setOf(
                     "androidx.**",
@@ -72,7 +69,6 @@ android {
 
 dependencies {
 
-    // DEPENDENCIAS ORIGINALES
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -83,20 +79,16 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
-    // BASE DE DATOS ROOM
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
 
-    // GENERADOR DE CÓDIGO ROOM
 
     ksp(libs.androidx.room.compiler)
 
-    // UBICACIÓN GPS
 
     implementation(libs.play.services.location)
 
-    // PRUEBAS
 
     testImplementation(libs.junit)
     testImplementation(libs.kotest.runner.junit4)

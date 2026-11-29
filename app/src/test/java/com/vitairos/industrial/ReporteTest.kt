@@ -9,9 +9,6 @@ import io.kotest.matchers.string.shouldNotMatch
 import io.kotest.runner.junit4.KotestTestRunner
 import org.junit.runner.RunWith
 
-// ─────────────────────────────────────────────────────────────
-//  Funciones puras que espejean la lógica de la app
-// ─────────────────────────────────────────────────────────────
 
 private fun incrementarVersion(version: String): String {
     val num = version.removePrefix("v").toIntOrNull() ?: 1
@@ -34,7 +31,7 @@ private fun parsearAdjuntos(archivoLocal: String): List<String> =
     else archivoLocal.split("|").filter { it.isNotBlank() }
 
 private const val REGEX_ID = "^VIA-\\d{6}-\\d{4}$"
-private const val LIMITE_BYTES = 10L * 1024 * 1024   // 10 MB
+private const val LIMITE_BYTES = 10L * 1024 * 1024
 
 private fun superaLimiteTamaño(bytes: Long): Boolean = bytes > LIMITE_BYTES
 
@@ -50,7 +47,7 @@ private fun validarCampos(c: CamposReporte): String? = when {
     c.identificador.isBlank() || c.tipoReporte.isBlank() ||
     c.area.isBlank() || c.proceso.isBlank() -> "Complete identificador, tipo, área y proceso"
     c.totalAdjuntos == 0 -> "Debe adjuntar al menos una fotografía, imagen o PDF"
-    else -> null  // null = válido
+    else -> null
 }
 
 private fun reporteBase() = Reporte(
@@ -64,9 +61,6 @@ private fun reporteBase() = Reporte(
     archivoLocal = ""
 )
 
-// ─────────────────────────────────────────────────────────────
-//  10 PRUEBAS UNITARIAS — VITAIROS Industrial
-// ─────────────────────────────────────────────────────────────
 
 @RunWith(KotestTestRunner::class)
 class ReporteTest : ShouldSpec({
