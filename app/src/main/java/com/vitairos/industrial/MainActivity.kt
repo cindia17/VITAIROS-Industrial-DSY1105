@@ -542,7 +542,7 @@ fun PantallaNuevoReporte(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { foto: Bitmap? ->
         if (foto != null && puedaAgregar) {
-            adjuntosBitmaps.add(foto)
+            adjuntosBitmaps.add(if (esEmulador()) fotoSimulada(contexto) else foto)
             mensaje = ""
         } else if (foto != null) {
             mensaje = "Máximo 5 adjuntos por reporte"
@@ -727,10 +727,7 @@ fun PantallaNuevoReporte(
                 val tienePermiso = ContextCompat.checkSelfPermission(
                     contexto, Manifest.permission.CAMERA
                 ) == PackageManager.PERMISSION_GRANTED
-                if (esEmulador()) {
-                    adjuntosBitmaps.add(fotoSimulada(contexto))
-                    mensaje = "Foto simulada agregada"
-                } else if (tienePermiso) {
+                if (tienePermiso) {
                     abrirCamara.launch(null)
                 } else {
                     solicitarPermisoCamara.launch(Manifest.permission.CAMERA)
@@ -1181,7 +1178,7 @@ fun PantallaEditarReporte(
         when {
             foto == null -> mensaje = "No se capturó ninguna fotografía"
             !puedaAgregar -> mensaje = "Máximo 5 adjuntos por reporte"
-            else -> { nuevasFotos.add(foto); mensaje = "" }
+            else -> { nuevasFotos.add(if (esEmulador()) fotoSimulada(contexto) else foto); mensaje = "" }
         }
     }
 
@@ -1471,10 +1468,7 @@ fun PantallaEditarReporte(
                         val tienePermiso = ContextCompat.checkSelfPermission(
                             contexto, Manifest.permission.CAMERA
                         ) == PackageManager.PERMISSION_GRANTED
-                        if (esEmulador()) {
-                            nuevasFotos.add(fotoSimulada(contexto))
-                            mensaje = "Foto simulada agregada"
-                        } else if (tienePermiso) abrirCamara.launch(null)
+                        if (tienePermiso) abrirCamara.launch(null)
                         else solicitarPermisoCamara.launch(Manifest.permission.CAMERA)
                     }
                     Spacer(Modifier.height(12.dp))
