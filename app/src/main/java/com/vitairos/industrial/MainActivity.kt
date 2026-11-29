@@ -727,7 +727,10 @@ fun PantallaNuevoReporte(
                 val tienePermiso = ContextCompat.checkSelfPermission(
                     contexto, Manifest.permission.CAMERA
                 ) == PackageManager.PERMISSION_GRANTED
-                if (tienePermiso) {
+                if (esEmulador()) {
+                    adjuntosBitmaps.add(fotoSimulada(contexto))
+                    mensaje = "Foto simulada agregada"
+                } else if (tienePermiso) {
                     abrirCamara.launch(null)
                 } else {
                     solicitarPermisoCamara.launch(Manifest.permission.CAMERA)
@@ -1468,7 +1471,10 @@ fun PantallaEditarReporte(
                         val tienePermiso = ContextCompat.checkSelfPermission(
                             contexto, Manifest.permission.CAMERA
                         ) == PackageManager.PERMISSION_GRANTED
-                        if (tienePermiso) abrirCamara.launch(null)
+                        if (esEmulador()) {
+                            nuevasFotos.add(fotoSimulada(contexto))
+                            mensaje = "Foto simulada agregada"
+                        } else if (tienePermiso) abrirCamara.launch(null)
                         else solicitarPermisoCamara.launch(Manifest.permission.CAMERA)
                     }
                     Spacer(Modifier.height(12.dp))
@@ -1815,6 +1821,16 @@ fun TextoDato(
 
     Spacer(Modifier.height(6.dp))
 }
+
+private fun esEmulador(): Boolean =
+    android.os.Build.FINGERPRINT.contains("generic") ||
+        android.os.Build.FINGERPRINT.contains("emulator") ||
+        android.os.Build.HARDWARE.contains("ranchu") ||
+        android.os.Build.HARDWARE.contains("goldfish") ||
+        android.os.Build.PRODUCT.contains("sdk")
+
+private fun fotoSimulada(contexto: Context): Bitmap =
+    BitmapFactory.decodeResource(contexto.resources, R.drawable.foto_faena)
 
 private fun guardarArchivoLocal(
     contexto: Context,
