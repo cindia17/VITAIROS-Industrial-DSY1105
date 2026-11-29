@@ -747,7 +747,7 @@ private fun AvisoRechazadosFijo(rechazados: List<Reporte>, alCorregir: () -> Uni
         Spacer(Modifier.height(10.dp))
         rechazados.forEach { r ->
             val forma = RoundedCornerShape(18.dp)
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .efectoPresion()
@@ -755,23 +755,42 @@ private fun AvisoRechazadosFijo(rechazados: List<Reporte>, alCorregir: () -> Uni
                     .background(Color(0xFFE53935))
                     .border(3.dp, Color(0xFFFFD700), forma)
                     .clickable { alCorregir() }
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(14.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(r.identificadorDocumento, color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                    Text(r.tipoReporte, color = Color.Black, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                    if (r.observacionSupervisor.isNotBlank()) {
-                        Text("Motivo: ${r.observacionSupervisor}", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(r.identificadorDocumento, color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        Text(r.tipoReporte, color = Color.Black, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text("✕ ${nombreEstadoVisible(r.estado)}", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.Black),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("›", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text("✕ ${nombreEstadoVisible(r.estado)}", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0x33000000)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("›", color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (r.observacionSupervisor.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xE6000000))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text("MOTIVO DEL RECHAZO", color = Color(0xFFFFD700), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, letterSpacing = 1.sp)
+                        Spacer(Modifier.height(2.dp))
+                        Text(r.observacionSupervisor, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
