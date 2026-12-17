@@ -2,7 +2,7 @@
 
 **Asignatura:** DSY1105 · Desarrollo de Aplicaciones Móviles  
 **Institución:** Duoc UC  
-**Evaluación:** Proyecto final — Versión 1.5  
+**Evaluación:** Proyecto final — Versión 1.6  
 **Integrantes:**
 - Cindia Maldonado
 - Héctor Eduardo Contreras
@@ -92,11 +92,16 @@ com.vitairos.industrial/
 
 ## Entrega (EFT)
 
-- **APK final firmado (release):** [`entrega/VITAIROS_Industrial_v1.5_final.apk`](entrega/VITAIROS_Industrial_v1.5_final.apk) — versión 1.5, firma APK Signature Scheme v2.
-- **Informe final:** [`entrega/Informe_Final_VITAIROS_DSY1105.docx`](entrega/Informe_Final_VITAIROS_DSY1105.docx) — roles, evolución del proyecto en 10 intentos, cambios y pruebas unitarias.
-- Versiones anteriores: [`entrega/VITAIROS_Industrial_v1.4_final.apk`](entrega/VITAIROS_Industrial_v1.4_final.apk), [`entrega/VITAIROS_Industrial_v1.3_release.apk`](entrega/VITAIROS_Industrial_v1.3_release.apk) e [`entrega/Informe_DSY1105_VITAIROS_v2.docx`](entrega/Informe_DSY1105_VITAIROS_v2.docx).
+- **APK final firmado (release):** [`entrega/VITAIROS_Industrial_v1.6_final.apk`](entrega/VITAIROS_Industrial_v1.6_final.apk) — versión 1.6, firma APK Signature Scheme v2.
+- **Informe final:** [`entrega/Informe_Final_VITAIROS_DSY1105.docx`](entrega/Informe_Final_VITAIROS_DSY1105.docx) — roles, evolución del proyecto en 11 intentos, cambios y pruebas unitarias.
+- Versiones anteriores: [`entrega/VITAIROS_Industrial_v1.5_final.apk`](entrega/VITAIROS_Industrial_v1.5_final.apk), [`entrega/VITAIROS_Industrial_v1.4_final.apk`](entrega/VITAIROS_Industrial_v1.4_final.apk), [`entrega/VITAIROS_Industrial_v1.3_release.apk`](entrega/VITAIROS_Industrial_v1.3_release.apk) e [`entrega/Informe_DSY1105_VITAIROS_v2.docx`](entrega/Informe_DSY1105_VITAIROS_v2.docx).
 
-### v1.5 — Proyecto final (29/11/2026)
+### v1.6 — Proyecto final (17/12/2026)
+- **Arreglado:** un reporte aprobado queda en estado Aprobado y ya no se puede rechazar, editar ni eliminar
+- Los reportes enviados se muestran como "En revisión" hasta que el supervisor decide
+- Contadores separados de En revisión y Aprobados en paneles, historial y sincronización
+
+### v1.5 (29/11/2026)
 - Paneles del operador y del supervisor rediseñados con tarjetas, campana de notificaciones y barra inferior
 - Perfiles simulados con foto para operador y supervisor
 - Reportes en cola y reportes rechazados visibles en el panel del operador, sin parpadeo
