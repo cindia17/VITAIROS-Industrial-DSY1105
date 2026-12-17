@@ -39,8 +39,8 @@ fun PantallaHistorialReportes(
         when (filtro) {
             "TODOS" -> true
             "EN_COLA" -> reporte.estado == "EN_COLA" || reporte.estado == "PENDIENTE"
-            "SINCRONIZADO" -> reporte.estado == "SINCRONIZADO" || reporte.estado == "APROBADO"
-            "ERROR" -> reporte.estado == "ERROR" || reporte.estado == "RECHAZADO"
+            "REQUIERE_CORRECCIÓN" -> reporte.estado == "RECHAZADO" || reporte.estado == "REQUIERE_CORRECCIÓN"
+            "ERROR" -> reporte.estado == "ERROR"
             else -> reporte.estado == filtro
         }
     }
@@ -71,7 +71,12 @@ fun PantallaHistorialReportes(
         )
 
         Text(
-            text = "Sincronizados: ${reportes.count { it.estado == "SINCRONIZADO" || it.estado == "APROBADO" }}",
+            text = "En revisión: ${reportes.count { it.estado == "SINCRONIZADO" }}",
+            color = Color(0xFF64B5F6)
+        )
+
+        Text(
+            text = "Aprobados: ${reportes.count { it.estado == "APROBADO" }}",
             color = Color(0xFF69F0AE)
         )
 
@@ -91,6 +96,7 @@ fun PantallaHistorialReportes(
             "EN_COLA",
             "ENVIANDO",
             "SINCRONIZADO",
+            "APROBADO",
             "ERROR",
             "REQUIERE_CORRECCIÓN"
         )
@@ -114,7 +120,7 @@ fun PantallaHistorialReportes(
             ) {
 
                 Text(
-                    text = opcion,
+                    text = nombreEstadoVisible(opcion).replace("_", " "),
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -196,7 +202,7 @@ fun PantallaHistorialReportes(
                             AvisoCorreccion(reporte.estado)
                         } else {
                             Text(
-                                text = "Estado: ${reporte.estado}",
+                                text = "Estado: ${nombreEstadoVisible(reporte.estado)}",
                                 color = colorDeEstado(reporte.estado),
                                 fontWeight = FontWeight.Bold
                             )

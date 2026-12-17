@@ -116,7 +116,8 @@ private val VerdeBoton = Color(0xFF00A859)
 private val Blanco = Hueso
 
 fun colorDeEstado(estado: String): Color = when (estado) {
-    "SINCRONIZADO", "APROBADO" -> Color(0xFF69F0AE)
+    "APROBADO"                 -> Color(0xFF69F0AE)
+    "SINCRONIZADO"             -> Color(0xFF64B5F6)
     "EN_COLA", "PENDIENTE"     -> Color(0xFFD9B46C)
     "ENVIANDO"                 -> Color(0xFF64B5F6)
     "BORRADOR"                 -> Color(0xFFAAB6B7)
@@ -1030,7 +1031,7 @@ fun PantallaReportesGuardados(
                         TextoDato("Tipo", reporte.tipoReporte)
                         TextoDato("Proceso", reporte.proceso)
                         TextoDato("Fecha", reporte.fechaHora)
-                        TextoDato("Estado", reporte.estado)
+                        TextoDato("Estado", nombreEstadoVisible(reporte.estado))
 
                         if (
                             reporte.observacionSupervisor.isNotBlank()
@@ -1058,7 +1059,7 @@ fun PantallaReportesGuardados(
                             AvisoCorreccion(reporte.estado)
                         } else {
                             Text(
-                                text = "● ${reporte.estado}",
+                                text = "● ${nombreEstadoVisible(reporte.estado)}",
                                 color = colorDeEstado(reporte.estado),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
@@ -1266,7 +1267,7 @@ fun PantallaEditarReporte(
 
             TextoDato("Fecha", reporte.fechaHora)
             TextoDato("Usuario", reporte.usuario)
-            TextoDato("Estado", reporte.estado)
+            TextoDato("Estado", nombreEstadoVisible(reporte.estado))
 
             if (reporte.estado == "RECHAZADO" || reporte.estado == "REQUIERE_CORRECCIÓN") {
 
@@ -1611,7 +1612,11 @@ fun PantallaEditarReporte(
             } else {
 
                 TextoSecundario(
-                    "Este reporte ya fue sincronizado y no se puede modificar."
+                    if (reporte.estado == "APROBADO") {
+                        "Este reporte fue aprobado y no se puede modificar."
+                    } else {
+                        "Este reporte está en revisión y no se puede modificar."
+                    }
                 )
             }
 

@@ -31,6 +31,12 @@ interface ReporteDao {
     @Query("SELECT COUNT(*) FROM reportes WHERE identificadorDocumento = :idDoc AND estado IN ('SINCRONIZADO','APROBADO') AND id != :idPropio")
     suspend fun contarDuplicadoSincronizado(idDoc: String, idPropio: Int): Int
 
+    @Query("UPDATE reportes SET estado = 'APROBADO', observacionSupervisor = :observacion WHERE id = :id AND estado IN ('PENDIENTE','EN_COLA','SINCRONIZADO')")
+    suspend fun aprobarReporte(id: Int, observacion: String): Int
+
+    @Query("UPDATE reportes SET estado = 'REQUIERE_CORRECCIÓN', observacionSupervisor = :motivo WHERE id = :id AND estado IN ('PENDIENTE','EN_COLA','SINCRONIZADO')")
+    suspend fun rechazarReporte(id: Int, motivo: String): Int
+
     @Delete
     suspend fun eliminarReporte(reporte: Reporte)
 }

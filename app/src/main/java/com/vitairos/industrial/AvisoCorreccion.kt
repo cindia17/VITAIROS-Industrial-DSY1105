@@ -31,8 +31,14 @@ val AmarilloAlerta = Color(0xFFFFEB3B)
 fun necesitaCorreccion(estado: String) =
     estado == "ERROR" || estado == "RECHAZADO" || estado == "REQUIERE_CORRECCIÓN"
 
-fun nombreEstadoVisible(estado: String) =
-    if (estado == "REQUIERE_CORRECCIÓN") "RECHAZADO" else estado
+fun nombreEstadoVisible(estado: String) = when (estado) {
+    "REQUIERE_CORRECCIÓN" -> "RECHAZADO"
+    "SINCRONIZADO" -> "EN REVISIÓN"
+    else -> estado
+}
+
+fun porRevisar(estado: String) =
+    estado == "PENDIENTE" || estado == "EN_COLA" || estado == "SINCRONIZADO"
 
 @Composable
 fun estiloConSombra(): TextStyle = LocalTextStyle.current.copy(

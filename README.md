@@ -18,13 +18,13 @@ Aplicación Android nativa desarrollada en **Kotlin + Jetpack Compose** para la 
 ## Funcionalidades implementadas
 
 - **Login simulado** con perfiles Operador y Supervisor
-- **Dashboard del operador** con tiles de estado en tiempo real (En cola / Error / Borrador / Sincronizados)
+- **Dashboard del operador** con tiles de estado en tiempo real (En cola / Error / Borrador / En revisión / Aprobados)
 - **Nuevo reporte** con formulario validado: tipo, proceso, área, turno, equipo/TAG, severidad, observaciones (500 caracteres), ubicación GPS
 - **Cámara** con permiso en tiempo de ejecución + selección de imagen desde galería + adjunto PDF
 - **GPS/Ubicación** con permisos en tiempo de ejecución
 - **Persistencia local offline-first** con Room (SQLite)
 - **Arquitectura MVVM** con `AndroidViewModel` y `StateFlow`
-- **6 estados** por reporte: Borrador → En cola → Enviando → Sincronizado / Error / Requiere corrección
+- **Estados del reporte:** Borrador → En cola → Enviando → En revisión → Aprobado (final, no se puede modificar ni rechazar) / Requiere corrección / Error
 - **Cola de sincronización** con barra de progreso y **auto-retry de 3 intentos** (5 s / 15 s / 30 s) antes de marcar ERROR
 - **Reintentar** reportes en error individualmente desde la lista
 - **Pantalla de Detalle** (solo lectura) y **edición** de reportes no sincronizados

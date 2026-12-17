@@ -149,10 +149,10 @@ fun PanelSupervisor(
     val viewModel = remember { ReportesViewModel(app) }
     val reportes by viewModel.reportes.collectAsState()
 
-    val porRevisar = reportes.filter { it.estado in listOf("PENDIENTE", "EN_COLA", "SINCRONIZADO") }
+    val porRevisar = reportes.filter { porRevisar(it.estado) }
     val rechazados = reportes.filter { it.estado == "RECHAZADO" || it.estado == "REQUIERE_CORRECCIÓN" }
     val cntEnCola = reportes.count { it.estado == "EN_COLA" || it.estado == "PENDIENTE" }
-    val cntSync = reportes.count { it.estado == "SINCRONIZADO" || it.estado == "APROBADO" }
+    val cntAprobados = reportes.count { it.estado == "APROBADO" }
     val recientes = reportes.take(3)
 
     val contexto = LocalContext.current
@@ -164,8 +164,12 @@ fun PanelSupervisor(
 
     val aprobar: (Reporte) -> Unit = { r ->
         alcance.launch {
-            withContext(Dispatchers.IO) { dao.actualizarReporte(r.copy(estado = "SINCRONIZADO")) }
-            Toast.makeText(contexto, "Reporte aprobado exitosamente", Toast.LENGTH_LONG).show()
+            val cambiados = withContext(Dispatchers.IO) { dao.aprobarReporte(r.id, "") }
+            Toast.makeText(
+                contexto,
+                if (cambiados > 0) "Reporte aprobado exitosamente" else "Este reporte ya fue revisado",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -175,10 +179,12 @@ fun PanelSupervisor(
             alConfirmar = { motivo ->
                 reporteARechazar = null
                 alcance.launch {
-                    withContext(Dispatchers.IO) {
-                        dao.actualizarReporte(r.copy(estado = "REQUIERE_CORRECCIÓN", observacionSupervisor = motivo))
-                    }
-                    Toast.makeText(contexto, "Reporte rechazado exitosamente", Toast.LENGTH_LONG).show()
+                    val cambiados = withContext(Dispatchers.IO) { dao.rechazarReporte(r.id, motivo) }
+                    Toast.makeText(
+                        contexto,
+                        if (cambiados > 0) "Reporte rechazado exitosamente" else "Este reporte ya fue revisado",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             },
             alCancelar = { reporteARechazar = null }
@@ -260,7 +266,7 @@ fun PanelSupervisor(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CuadroEstado("📄", "En cola", cntEnCola, AzulAcento, Modifier.weight(1f), consultarReportes)
             CuadroEstado("🕒", "Por revisar", porRevisar.size, OroAcento, Modifier.weight(1f), consultarReportes)
-            CuadroEstado("✅", "Sincronizados", cntSync, VerdeAcento, Modifier.weight(1f), consultarReportes)
+            CuadroEstado("✅", "Aprobados", cntAprobados, VerdeAcento, Modifier.weight(1f), consultarReportes)
             CuadroEstado("❌", "Rechazados", rechazados.size, Color(0xFFFF4D4D), Modifier.weight(1f), consultarReportes)
         }
 
@@ -526,7 +532,8 @@ fun PanelOperador(
     val cntEnCola = reportes.count { it.estado == "EN_COLA" || it.estado == "PENDIENTE" }
     val cntError = reportes.count { it.estado == "ERROR" || it.estado == "REQUIERE_CORRECCIÓN" }
     val cntBorrador = reportes.count { it.estado == "BORRADOR" }
-    val cntSync = reportes.count { it.estado == "SINCRONIZADO" || it.estado == "APROBADO" }
+    val cntRevision = reportes.count { it.estado == "SINCRONIZADO" }
+    val cntAprobados = reportes.count { it.estado == "APROBADO" }
     val recientes = reportes.take(3)
 
     var perfilAbierto by remember { mutableStateOf(false) }
@@ -672,11 +679,13 @@ fun PanelOperador(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     CifraResumen("En cola", cntEnCola, OroAcento, Modifier.weight(1f), verSincronizacion)
                     Separador()
-                    CifraResumen("Error / Correcc.", cntError, RojoAlerta, Modifier.weight(1f), verReportes)
+                    CifraResumen("Error", cntError, RojoAlerta, Modifier.weight(1f), verReportes)
                     Separador()
                     CifraResumen("Borrador", cntBorrador, TextoGris, Modifier.weight(1f), verReportes)
                     Separador()
-                    CifraResumen("Sincronizado", cntSync, VerdeAcento, Modifier.weight(1f), verHistorial)
+                    CifraResumen("En revisión", cntRevision, AzulAcento, Modifier.weight(1f), verHistorial)
+                    Separador()
+                    CifraResumen("Aprobados", cntAprobados, VerdeAcento, Modifier.weight(1f), verHistorial)
                 }
             }
         }

@@ -173,13 +173,14 @@ fun PantallaRevisionSupervisor(
                             } else {
                                 TextoDato(
                                     "Estado",
-                                    reporte.estado
+                                    nombreEstadoVisible(reporte.estado),
+                                    colorDeEstado(reporte.estado)
                                 )
                             }
 
                             Spacer(Modifier.height(12.dp))
 
-                            BotonVerde("REVISAR REPORTE") {
+                            BotonVerde(if (porRevisar(reporte.estado)) "REVISAR REPORTE" else "VER REPORTE") {
                                 idSeleccionado = reporte.id
                             }
                         }
@@ -283,7 +284,8 @@ fun PantallaRevisionSupervisor(
                 } else {
                     TextoDato(
                         "Estado",
-                        reporte.estado
+                        nombreEstadoVisible(reporte.estado),
+                        colorDeEstado(reporte.estado)
                     )
                 }
 
@@ -293,7 +295,7 @@ fun PantallaRevisionSupervisor(
 
                 Spacer(Modifier.height(20.dp))
 
-                if (reporte.estado in listOf("PENDIENTE", "EN_COLA", "SINCRONIZADO")) {
+                if (porRevisar(reporte.estado)) {
 
                     CampoTexto(
                         valor = observacionSupervisor,
@@ -317,21 +319,16 @@ fun PantallaRevisionSupervisor(
 
                                 try {
 
-                                    withContext(Dispatchers.IO) {
+                                    val cambiados = withContext(Dispatchers.IO) {
 
                                         baseDatos.reporteDao()
-                                            .actualizarReporte(
-                                                reporte.copy(
-                                                    estado = "SINCRONIZADO",
-                                                    observacionSupervisor =
-                                                        observacionSupervisor.trim()
-                                                )
-                                            )
+                                            .aprobarReporte(reporte.id, observacionSupervisor.trim())
                                     }
 
                                     Toast.makeText(
                                         contexto,
-                                        "Reporte aprobado exitosamente",
+                                        if (cambiados > 0) "Reporte aprobado exitosamente"
+                                        else "Este reporte ya fue revisado",
                                         Toast.LENGTH_LONG
                                     ).show()
                                     idSeleccionado = null
@@ -372,21 +369,16 @@ fun PantallaRevisionSupervisor(
 
                                 try {
 
-                                    withContext(Dispatchers.IO) {
+                                    val cambiados = withContext(Dispatchers.IO) {
 
                                         baseDatos.reporteDao()
-                                            .actualizarReporte(
-                                                reporte.copy(
-                                                    estado = "REQUIERE_CORRECCIÓN",
-                                                    observacionSupervisor =
-                                                        observacionSupervisor.trim()
-                                                )
-                                            )
+                                            .rechazarReporte(reporte.id, observacionSupervisor.trim())
                                     }
 
                                     Toast.makeText(
                                         contexto,
-                                        "Reporte rechazado exitosamente",
+                                        if (cambiados > 0) "Reporte rechazado exitosamente"
+                                        else "Este reporte ya fue revisado",
                                         Toast.LENGTH_LONG
                                     ).show()
                                     idSeleccionado = null
@@ -408,7 +400,11 @@ fun PantallaRevisionSupervisor(
                 } else {
 
                     TextoSecundario(
-                        "Este reporte ya fue revisado"
+                        when (reporte.estado) {
+                            "APROBADO" -> "Reporte aprobado. Ya no se puede rechazar ni modificar."
+                            "RECHAZADO", "REQUIERE_CORRECCIÓN" -> "Reporte rechazado. Esperando la corrección del operador."
+                            else -> "Este reporte todavía no está disponible para revisión."
+                        }
                     )
 
                     Spacer(Modifier.height(15.dp))

@@ -37,7 +37,8 @@ fun PantallaSincronizacion(
 
     val enCola = reportes.count { it.estado == "EN_COLA" || it.estado == "PENDIENTE" }
     val enviando = reportes.count { it.estado == "ENVIANDO" }
-    val sincronizados = reportes.count { it.estado == "SINCRONIZADO" || it.estado == "APROBADO" }
+    val enRevision = reportes.count { it.estado == "SINCRONIZADO" }
+    val aprobados = reportes.count { it.estado == "APROBADO" }
     val conError = reportes.count { it.estado == "ERROR" || it.estado == "REQUIERE_CORRECCIÓN" }
 
     var sincronizando by remember { mutableStateOf(false) }
@@ -74,7 +75,8 @@ fun PantallaSincronizacion(
 
                 FilaEstado("En cola", enCola, Color(0xFFD9B46C))
                 FilaEstado("Enviando", enviando, Color(0xFF64B5F6))
-                FilaEstado("Sincronizados", sincronizados, Color(0xFF69F0AE))
+                FilaEstado("En revisión", enRevision, Color(0xFF64B5F6))
+                FilaEstado("Aprobados", aprobados, Color(0xFF69F0AE))
                 FilaEstado("Con error", conError, RojoAlerta)
                 FilaEstado("Total", reportes.size, Color(0xFFAAB6B7))
             }

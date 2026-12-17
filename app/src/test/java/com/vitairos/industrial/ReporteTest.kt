@@ -75,9 +75,10 @@ class ReporteTest : ShouldSpec({
         incrementarVersion("v1") shouldBe "v2"
     }
 
-    should("3. permitir editar REQUIERE_CORRECCIÓN y bloquear SINCRONIZADO") {
+    should("3. permitir editar REQUIERE_CORRECCIÓN y bloquear SINCRONIZADO y APROBADO") {
         esEditable("REQUIERE_CORRECCIÓN") shouldBe true
         esEditable("SINCRONIZADO") shouldBe false
+        esEditable("APROBADO") shouldBe false
     }
 
     should("4. impedir eliminar un reporte APROBADO") {
